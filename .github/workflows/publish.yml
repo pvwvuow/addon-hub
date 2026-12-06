@@ -1,0 +1,48 @@
+# COPY of .github/workflows/publish.yml (paste it into GitHub once; it never needs to change).
+#
+# Every hour (and on demand, and when addons.json changes) the hub looks at every addon repo in
+# addons.json. A repo whose TOC has a ## Version: with no GitHub release yet is tested, uploaded to
+# CurseForge and released on GitHub, by that repo's own ci/release.py. Nothing else happens.
+# Needs secrets CF_API_KEY and HUB_TOKEN in THIS repo only.
+name: publish
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'one addon (repo name, e.g. bagnotebook); empty = all'
+        required: false
+        default: ''
+  push:
+    branches: [main]
+    paths: ['addons.json', 'hub.py']
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: keepalive (GitHub pauses schedules after 60 days without commits)
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt 3888000 ]; then
+            git config user.name addon-hub
+            git config user.email addon-hub@users.noreply.github.com
+            git commit --allow-empty -m keepalive
+            git push
+          fi
+      - name: lua
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1 lua5.4
+      - name: publish
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          HUB_TOKEN: ${{ secrets.HUB_TOKEN }}
+          ONLY: ${{ inputs.only }}
+        run: python3 hub.py
