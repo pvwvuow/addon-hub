@@ -11,6 +11,19 @@ ns.K = K
 
 local floor, max, min = math.floor, math.max, math.min
 
+-- Angle of the point (x, y) in degrees, 0 to 360. Some clients have no math.atan2.
+local function Angle(y, x)
+  if x == 0 then return (y >= 0) and 90 or 270 end
+  local a = math.deg(math.atan(y / x))
+  if x < 0 then
+    a = a + 180
+  elseif y < 0 then
+    a = a + 360
+  end
+  return a
+end
+K.Angle = Angle
+
 K.retail = WOW_PROJECT_ID ~= nil and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
 K.ICON = "Interface\\AddOns\\" .. ADDON .. "\\media\\aurelia"
 
@@ -162,14 +175,23 @@ function K.Pattern(fmt)
   return "^" .. p .. "$"
 end
 
--- Calls fn(tooltip, itemID, data) for every item tooltip, on every client.
+-- Calls fn(tooltip, itemID, data) for every item tooltip, on every client. When the client
+-- hides the tooltip data from addons, the item comes from the tooltip itself.
 function K.HookItemTooltip(fn)
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data)
-      if not tt or not K.Readable(data) then return end
-      local id = data.id
-      if K.Secret(id) or type(id) ~= "number" then return end
-      fn(tt, id, data)
+      if not tt then return end
+      local id = K.Readable(data) and data.id or nil
+      if type(id) == "number" and not K.Secret(id) then
+        fn(tt, id, data)
+        return
+      end
+      if not tt.GetItem then return end
+      local ok, _, link = pcall(tt.GetItem, tt)
+      if ok and not K.Secret(link) then
+        local other = K.IDFromLink(link)
+        if other then fn(tt, other) end
+      end
     end)
     return
   end
@@ -378,7 +400,7 @@ function K.Input(parent, w, placeholder, onChange)
   e:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
   e:SetScript("OnTextChanged", function(self, user)
     self.ph:SetShown(self:GetText() == "")
-    if user and onChange then onChange(self:GetText()) end
+    if onChange then onChange(self:GetText(), user) end
   end)
   return e
 end
@@ -725,6 +747,7 @@ local function SuiteTooltip(self)
   GameTooltip:Show()
 end
 
+-- The button is the Aurelia sigil itself: the gold ring is in the picture, no Blizzard border.
 function K.SuiteButton()
   local b = CreateFrame("Button", "AureliaSuiteMinimapButton", Minimap)
   b:SetSize(31, 31)
@@ -732,40 +755,47 @@ function K.SuiteButton()
   b:SetFrameLevel(8)
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   b:RegisterForDrag("LeftButton")
-  local disc = b:CreateTexture(nil, "BACKGROUND")
-  disc:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
-  disc:SetSize(21, 21)
-  disc:SetPoint("CENTER", b, "CENTER", 0, 0)
   local ic = b:CreateTexture(nil, "ARTWORK")
   ic:SetTexture(K.ICON)
-  ic:SetSize(21, 21)
-  ic:SetPoint("CENTER", b, "CENTER", 0, 0)
+  ic:SetAllPoints(b)
   b.icon = ic
-  local ring = b:CreateTexture(nil, "OVERLAY")
-  ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-  ring:SetSize(53, 53)
-  ring:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+  hl:SetTexture(K.ICON)
   hl:SetAllPoints(b)
+  if hl.SetBlendMode then hl:SetBlendMode("ADD") end
+  if hl.SetAlpha then hl:SetAlpha(0.3) end
   function b.place()
     local a = math.rad(S.state.angle or 210)
-    local r = (Minimap:GetWidth() or 140) / 2 + 5
+    local r = (Minimap:GetWidth() or 140) / 2 + 6
     b:ClearAllPoints()
     b:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
   end
+  -- a small press, like the game's own minimap buttons
+  b:SetScript("OnMouseDown", function()
+    ic:ClearAllPoints()
+    ic:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+    ic:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+  end)
+  b:SetScript("OnMouseUp", function()
+    ic:ClearAllPoints()
+    ic:SetAllPoints(b)
+  end)
   b:SetScript("OnDragStart", function(self)
     GameTooltip:Hide()
     self:SetScript("OnUpdate", function()
       local mx, my = Minimap:GetCenter()
       local cx, cy = GetCursorPosition()
       local s = Minimap:GetEffectiveScale() or 1
-      if mx and cx then
-        SuiteSet("angle", floor(math.deg(math.atan2(cy / s - my, cx / s - mx)) + 0.5))
+      if mx and my and cx and cy and s > 0 then
+        SuiteSet("angle", floor(Angle(cy / s - my, cx / s - mx) + 0.5) % 360)
       end
     end)
   end)
-  b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+  b:SetScript("OnDragStop", function(self)
+    self:SetScript("OnUpdate", nil)
+    ic:ClearAllPoints()
+    ic:SetAllPoints(b)
+  end)
   b:SetScript("OnClick", function(self, btn)
     GameTooltip:Hide()
     SuiteMenu(self, btn)
@@ -793,6 +823,9 @@ function K.SelfTest()
   local okb, ver, build, _, iface = pcall(GetBuildInfo)
   local head = { format("client %s (%s), interface %s", tostring(okb and ver), tostring(okb and build), tostring(okb and iface)) }
   check("minimap button", function() assert(S.button, "no button") end)
+  check("minimap angle", function()
+    assert(floor(Angle(1, 0)) == 90 and floor(Angle(0, -1)) == 180 and floor(Angle(-1, 0)) == 270, "angle math")
+  end)
   for _, e in ipairs(S.addons) do
     local t = Short(e.title)
     check(t .. ": open window", function() e.click("LeftButton") end)
