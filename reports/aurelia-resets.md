@@ -1,7 +1,7 @@
 # pvwvuow/aurelia-resets
 
-result: ok (test build only: no X-Curse-Project-ID yet)
-commit: e2efd9addd3848cceaf294bfd57ca8933008958b
+result: ok
+commit: a2ab192f56728b0da9d3e4ac4ff0e051c972172f
 version: 1.0.0
 
 ```
@@ -11,7 +11,17 @@ test ok: tests/t1_resets.lua on retail
 smoke ok: AureliaResets on classic (1408 widgets, 7 events, 246 handlers run, 19 chat lines)
 test ok: tests/t1_resets.lua on classic
 all tests passed
-AureliaResets version 1.0.0, project (none yet), interfaces 11509, 20506, 38002, 50504, 120105, 120107, 16001
+AureliaResets version 1.0.0, project 1856643, interfaces 11509, 20506, 38002, 50504, 120105, 120107, 16001
 built dist/AureliaResets-1.0.0.zip (7 files)
-::notice::Not released: the TOC has no ## X-Curse-Project-ID: yet. The zip was built and is fine.
+game versions:
+  11509 -> 1.15.9 [wow-classic] id 16630 (exact)
+  20506 -> 2.5.6 [wow-burning-crusade-classic] id 16533 (exact)
+  38002 -> 3.80.2 [wow-wrath-titan] id 16785 (exact)
+  50504 -> 5.5.4 [wow-mists-of-pandaria-classic] id 16168 (exact)
+  120105 -> 12.1.5 [game] id 16984 (exact)
+  120107 -> 12.1.7 [game] id 17314 (exact)
+  16001 -> 1.60.1 [wow-forever] id 17053 (exact)
+CurseForge upload -> HTTP 200 {"id":10093476} 
+uploaded AureliaResets-1.0.0.zip as release
+GitHub release: https://github.com/pvwvuow/aurelia-resets/releases/tag/1.0.0
 ```
