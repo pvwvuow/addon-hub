@@ -2,7 +2,10 @@
 
 Per addon: clone the default branch, run its tests, run its release script.
   "generic": true  -> the shared Aurelia CI in shared/ (fake WoW client on the Retail and the
-                      Classic API set, static checks, generic release.py)
+                      Classic API set, static checks, generic release.py). Before the tests the
+                      hub makes Kit.lua equal to shared/kit/Kit.lua and puts the Aurelia icon
+                      (brand/aurelia.tga.zb64, zlib+base64) at media/aurelia.tga, and commits
+                      that to the repo when it changed.
   otherwise        -> the repo's own ci/test.sh + ci/release.py
 A version that already has a GitHub release is never uploaded again, so the hourly run changes
 nothing until a TOC gets a new ## Version:. A repo without ## X-Curse-Project-ID: is only built:
@@ -14,6 +17,7 @@ assets.json {"id", "zip_url", "owner"}: binary files (art) that cannot be pushed
 Env: CF_API_KEY, HUB_TOKEN (fine-grained PAT: all repos, Contents read+write), ONLY (optional).
 Per addon in addons.json: repo, lua ("5.1"/"5.4"), generic (bool), enabled (false = hold).
 """
+import base64
 import glob
 import json
 import os
@@ -24,6 +28,7 @@ import sys
 import tempfile
 import urllib.request
 import zipfile
+import zlib
 
 HUB = os.path.dirname(os.path.abspath(__file__))
 SHARED = os.path.join(HUB, "shared")
@@ -73,6 +78,42 @@ def read(path):
         return open(path, encoding="utf-8").read()
     except OSError:
         return ""
+
+
+def sync_shared(d, repo, tok, log):
+    """Kit.lua = shared/kit/Kit.lua, media/aurelia.tga = the brand icon; commit when changed."""
+    changed = []
+    kit = os.path.join(SHARED, "kit", "Kit.lua")
+    dst = os.path.join(d, "Kit.lua")
+    if os.path.isfile(kit) and os.path.isfile(dst):
+        new = open(kit, "rb").read()
+        if open(dst, "rb").read() != new:
+            with open(dst, "wb") as fh:
+                fh.write(new)
+            changed.append("Kit.lua")
+    icon = os.path.join(HUB, "brand", "aurelia.tga.zb64")
+    if os.path.isfile(icon):
+        try:
+            data = zlib.decompress(base64.b64decode("".join(read(icon).split())))
+        except Exception as e:
+            data = None
+            log.append("::warning::brand/aurelia.tga.zb64 is broken: %s\n" % e)
+        tga = os.path.join(d, "media", "aurelia.tga")
+        if data and (not os.path.isfile(tga) or open(tga, "rb").read() != data):
+            os.makedirs(os.path.dirname(tga), exist_ok=True)
+            with open(tga, "wb") as fh:
+                fh.write(data)
+            changed.append("media/aurelia.tga")
+    if not changed:
+        return
+    quiet(["git", "add"] + changed, cwd=d)
+    quiet(["git"] + IDENT + ["commit", "-q", "-m", "sync %s from addon-hub" % ", ".join(changed)], cwd=d)
+    branch = quiet(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=d)[1] or "main"
+    url = "https://x-access-token:%s@github.com/%s.git" % (tok, repo)
+    if quiet(["git", "push", "-q", url, "HEAD:" + branch], cwd=d)[0] == 0:
+        log.append("synced from addon-hub: %s\n" % ", ".join(changed))
+    else:
+        log.append("::warning::could not push the synced %s (the build still has them)\n" % ", ".join(changed))
 
 
 def push_test_build(repo, zpath, tok, sha):
@@ -223,9 +264,14 @@ def main():
                 bad += 1
                 log.append(out)
                 continue
+            generic = bool(a.get("generic"))
+            if generic:
+                try:
+                    sync_shared(d, repo, tok, log)
+                except Exception as e:
+                    log.append("::warning::sync from addon-hub crashed: %s\n" % e)
             sha = quiet(["git", "rev-parse", "HEAD"], cwd=d)[1] or "?"
             ver = toc_version(d)
-            generic = bool(a.get("generic"))
             rel_script = os.path.join(SHARED, "release.py") if generic else os.path.join(d, "ci", "release.py")
             if not os.path.isfile(rel_script):
                 status = "skipped (no ci/release.py)"

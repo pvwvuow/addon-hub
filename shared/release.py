@@ -6,7 +6,7 @@ Everything comes from the single <Addon>.toc:
                           built (a test build) and the run ends green.
   ## X-CF-Name:           the name on CurseForge, used for the file and the GitHub release
   ## Interface:           every game version to tick (120105 -> 12.1.5, 16001 -> 1.60.1, ...)
-Zip = <Addon>/<every file in the TOC> + README.md, CHANGELOG.md, LICENSE.
+Zip = <Addon>/<every file in the TOC> + media/ + README.md, CHANGELOG.md, LICENSE.
 A version that already has a GitHub release is never uploaded again. The tag and the GitHub
 release are made only after CurseForge took the file, so a failed run can simply run again.
 Env: CF_API_KEY, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA. --dry builds the zip and prints the plan.
@@ -58,12 +58,22 @@ def iface_name(n):
     return "%d.%d.%d" % (n // 10000, (n // 100) % 100, n % 100)
 
 
+def media_files():
+    out = []
+    if os.path.isdir("media"):
+        for root, dirs, names in os.walk("media"):
+            dirs.sort()
+            for n in sorted(names):
+                out.append(os.path.join(root, n).replace("\\", "/"))
+    return out
+
+
 def build_zip(version, files):
     os.makedirs("dist", exist_ok=True)
     path = "dist/%s-%s.zip" % (ADDON, version)
     count = 0
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in [ADDON + ".toc"] + files + EXTRA:
+        for f in [ADDON + ".toc"] + files + media_files() + EXTRA:
             if not os.path.isfile(f):
                 if f in EXTRA:
                     continue

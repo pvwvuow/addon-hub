@@ -36,6 +36,14 @@ if "Aurelia" not in meta.get("X-CF-Name", ""):
 for sv in re.split(r"[,\s]+", meta.get("SavedVariables", "") + " " + meta.get("SavedVariablesPerCharacter", "")):
     if sv and not sv.startswith(addon):
         bad("saved variable %s must start with %s" % (sv, addon))
+icon = meta.get("IconTexture", "").replace("\\", "/")
+prefix = "interface/addons/%s/" % addon.lower()
+if icon.lower().startswith(prefix):
+    rel = icon[len(prefix):]
+    if not any(os.path.isfile(rel + ext) for ext in ("", ".tga", ".blp")):
+        bad("## IconTexture: %s is not in the repo (%s.tga or .blp)" % (icon, rel))
+elif icon and not icon.lower().startswith("interface/icons/"):
+    bad("## IconTexture: %s must be a game icon or a file of this addon" % icon)
 for f in files:
     if not os.path.isfile(f):
         bad("the TOC lists %s but it is not in the repo" % f)
@@ -49,6 +57,8 @@ for root, dirs, names in os.walk("."):
         p = os.path.relpath(os.path.join(root, n), ".").replace("\\", "/")
         if p.endswith(".lua") and not p.startswith("tests/") and p not in listed:
             bad("%s is not listed in the TOC (it would be left out of the zip)" % p)
+        if p.startswith("media/") and os.path.splitext(p)[1].lower() not in (".tga", ".blp", ".ogg", ".mp3", ".ttf"):
+            bad("%s: media/ only holds .tga .blp .ogg .mp3 .ttf" % p)
         if os.path.splitext(p)[1] in (".lua", ".toc", ".md", ".txt", ".json", ".py", ".sh") or n == "LICENSE":
             raw = open(p, "rb").read()
             try:
