@@ -1,7 +1,7 @@
 # pvwvuow/aurelia-journal
 
 result: ok (test build only: no X-Curse-Project-ID yet)
-commit: f3e8c8c870b6aed9dddc50c2c865243871ec410f
+commit: dc2c708d18978b050e97e919231bf18444973795
 version: 1.0.0
 
 ```
