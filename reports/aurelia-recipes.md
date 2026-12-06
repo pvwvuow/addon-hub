@@ -1,7 +1,7 @@
 # pvwvuow/aurelia-recipes
 
 result: ok (test build only: no X-Curse-Project-ID yet)
-commit: eeaebc8f42ea0f61d75afb6ffb8e711857afb5ed
+commit: aef7b4362b501c226a80a9f38cbe81af453fa83d
 version: 1.0.0
 
 ```
