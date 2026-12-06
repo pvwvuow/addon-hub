@@ -8,6 +8,9 @@ A version that already has a GitHub release is never uploaded again, so the hour
 nothing until a TOC gets a new ## Version:. A repo without ## X-Curse-Project-ID: is only built:
 its zip goes to the repo's test-builds branch, for testing in game.
 Every run writes reports/<repo>.md here (committed only when a report changed).
+assets.json {"id", "zip_url", "owner"}: binary files (art) that cannot be pushed through the API.
+  The zip holds <repo>/<path...>; every top folder is copied into that repo's default branch in
+  one commit ("addon-hub" = this repo). Done once per id, recorded in reports/assets.md.
 Env: CF_API_KEY, HUB_TOKEN (fine-grained PAT: all repos, Contents read+write), ONLY (optional).
 Per addon in addons.json: repo, lua ("5.1"/"5.4"), generic (bool), enabled (false = hold).
 """
@@ -19,10 +22,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
+import zipfile
 
 HUB = os.path.dirname(os.path.abspath(__file__))
 SHARED = os.path.join(HUB, "shared")
 REPORTS = os.path.join(HUB, "reports")
+IDENT = ["-c", "user.name=addon-hub", "-c", "user.email=addon-hub@users.noreply.github.com"]
 
 
 def run(cmd, cwd=None, env=None):
@@ -76,9 +82,8 @@ def push_test_build(repo, zpath, tok, sha):
         fh.write("# Test build\n\nBuilt by addon-hub from main at %s. Not released: unzip into\n"
                  "World of Warcraft/_retail_ (or _classic_era_, ...)/Interface/AddOns and test in game.\n" % sha[:7])
     url = "https://x-access-token:%s@github.com/%s.git" % (tok, repo)
-    ident = ["-c", "user.name=addon-hub", "-c", "user.email=addon-hub@users.noreply.github.com"]
     for c in (["git", "init", "-q"], ["git", "checkout", "-q", "-b", "test-builds"],
-              ["git", "add", "-A"], ["git"] + ident + ["commit", "-q", "-m", "test build " + sha[:7]],
+              ["git", "add", "-A"], ["git"] + IDENT + ["commit", "-q", "-m", "test build " + sha[:7]],
               ["git", "push", "-q", "-f", url, "test-builds"]):
         if subprocess.run(c, cwd=tmp, capture_output=True).returncode != 0:
             print("::warning::could not push the test build to %s (step: %s)" % (repo, c[1] if len(c) > 1 else c[0]))
@@ -87,16 +92,88 @@ def push_test_build(repo, zpath, tok, sha):
     return True
 
 
+def sync_assets(tok):
+    """Copy the art zip of assets.json into the repos, once per id. Never fails the run."""
+    spec = os.path.join(HUB, "assets.json")
+    if not os.path.isfile(spec):
+        return
+    try:
+        a = json.load(open(spec, encoding="utf-8"))
+    except ValueError as e:
+        print("::warning::assets.json is not valid JSON: %s" % e)
+        return
+    aid, url, owner = str(a.get("id", "")), str(a.get("zip_url", "")), str(a.get("owner", "pvwvuow"))
+    state = os.path.join(REPORTS, "assets.md")
+    if not aid or not url.startswith("https://") or ("done: %s\n" % aid) in read(state):
+        return
+    print("::group::assets " + aid)
+    tmp = tempfile.mkdtemp(prefix="assets-")
+    zp, root = os.path.join(tmp, "a.zip"), os.path.join(tmp, "x")
+    lines, ok = ["## %s" % aid], True
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "addon-hub"})
+        with urllib.request.urlopen(req, timeout=300) as r, open(zp, "wb") as fh:
+            shutil.copyfileobj(r, fh)
+        with zipfile.ZipFile(zp) as z:
+            for n in z.namelist():
+                if n.startswith("/") or ".." in n.split("/"):
+                    raise ValueError("unsafe path in zip: " + n)
+            z.extractall(root)
+    except Exception as e:  # expired link, bad zip: report and try again next run
+        print("::warning::assets %s: could not get the zip (%s). Put a fresh zip_url in assets.json." % (aid, e))
+        lines.append("download failed: %s" % e)
+        ok = False
+    if ok:
+        for name in sorted(os.listdir(root)):
+            src = os.path.join(root, name)
+            if not os.path.isdir(src) or not re.match(r"^[A-Za-z0-9._-]+$", name):
+                continue
+            if name == "addon-hub":
+                shutil.copytree(src, HUB, dirs_exist_ok=True)
+                lines.append("addon-hub: copied (committed with the reports)")
+                continue
+            dst = os.path.join(tmp, "repo-" + name)
+            rurl = "https://x-access-token:%s@github.com/%s/%s.git" % (tok, owner, name)
+            if subprocess.run(["git", "clone", "-q", rurl, dst], capture_output=True).returncode != 0:
+                lines.append("%s: clone failed" % name)
+                ok = False
+                continue
+            shutil.copytree(src, dst, dirs_exist_ok=True)
+            quiet(["git", "add", "-A"], cwd=dst)
+            if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=dst).returncode == 0:
+                lines.append("%s: already up to date" % name)
+                continue
+            quiet(["git"] + IDENT + ["commit", "-q", "-m", "art: %s (addon-hub)" % aid], cwd=dst)
+            pushed = False
+            for _ in range(3):
+                if quiet(["git", "push", "-q", "origin", "HEAD"], cwd=dst)[0] == 0:
+                    pushed = True
+                    break
+                quiet(["git"] + IDENT + ["pull", "-q", "--rebase"], cwd=dst)
+            lines.append("%s: %s" % (name, "committed" if pushed else "PUSH FAILED"))
+            ok = ok and pushed
+    if ok:
+        lines.append("done: %s" % aid)
+    for l in lines:
+        print(l)
+    os.makedirs(REPORTS, exist_ok=True)
+    with open(state, "a", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n\n")
+    shutil.rmtree(tmp, ignore_errors=True)
+    print("::endgroup::")
+
+
 def commit_reports():
     os.makedirs(REPORTS, exist_ok=True)
-    quiet(["git", "add", "reports"], cwd=HUB)
+    for p in ("reports", "brand"):
+        if os.path.exists(os.path.join(HUB, p)):
+            quiet(["git", "add", p], cwd=HUB)
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=HUB).returncode == 0:
         print("reports unchanged")
         return
-    ident = ["-c", "user.name=addon-hub", "-c", "user.email=addon-hub@users.noreply.github.com"]
-    quiet(["git"] + ident + ["commit", "-q", "-m", "reports"], cwd=HUB)
+    quiet(["git"] + IDENT + ["commit", "-q", "-m", "reports"], cwd=HUB)
     for _ in range(3):
-        quiet(["git"] + ident + ["pull", "-q", "--rebase", "origin", "main"], cwd=HUB)
+        quiet(["git"] + IDENT + ["pull", "-q", "--rebase", "origin", "main"], cwd=HUB)
         if quiet(["git", "push", "-q", "origin", "HEAD:main"], cwd=HUB)[0] == 0:
             print("reports committed")
             return
@@ -116,6 +193,10 @@ def main():
     with open(os.path.join(HUB, "addons.json"), encoding="utf-8") as fh:
         addons = json.load(fh)["addons"]
     os.makedirs(REPORTS, exist_ok=True)
+    try:
+        sync_assets(tok)
+    except Exception as e:
+        print("::warning::assets step crashed: %s" % e)
 
     work = tempfile.mkdtemp(prefix="hub-")
     rows, bad = [], 0
