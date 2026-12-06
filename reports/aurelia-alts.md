@@ -1,7 +1,7 @@
 # pvwvuow/aurelia-alts
 
 result: ok (test build only: no X-Curse-Project-ID yet)
-commit: 051804444f76dc3312c2d597528abe377c43dfae
+commit: 3db9468f93da170f7eb7caacb5971aaf883511ed
 version: 1.0.0
 
 ```

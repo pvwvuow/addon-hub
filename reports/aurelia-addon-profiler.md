@@ -1,7 +1,7 @@
 # pvwvuow/aurelia-addon-profiler
 
 result: ok (test build only: no X-Curse-Project-ID yet)
-commit: 2fe3d505ea3473c7708a24be8f99930c3d0b56f4
+commit: 0b7b071d5448274ca5264172540b094c50ff8e77
 version: 1.0.0
 
 ```

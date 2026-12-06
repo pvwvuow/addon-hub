@@ -1,7 +1,7 @@
 # pvwvuow/aurelia-resets
 
 result: ok (test build only: no X-Curse-Project-ID yet)
-commit: 7ff03bcb34bd3ad299d5fb7b7a10d379539b24de
+commit: e2efd9addd3848cceaf294bfd57ca8933008958b
 version: 1.0.0
 
 ```
