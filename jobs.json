@@ -1,3 +1,4 @@
 [
-  {"id": "gather-data-1", "script": "tools/gather_data.py", "repo": "pvwvuow/aurelia-gathering"}
+  {"id": "gather-data-1", "script": "tools/gather_data.py", "repo": "pvwvuow/aurelia-gathering"},
+  {"id": "gather-data-2", "script": "tools/gather_data.py", "repo": "pvwvuow/aurelia-gathering"}
 ]
