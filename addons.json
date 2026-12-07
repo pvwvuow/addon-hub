@@ -1,5 +1,5 @@
 {
-  "ping": 16,
+  "ping": 17,
   "addons": [
     {"repo": "pvwvuow/aurelia-mouse-cursor", "lua": "5.4"},
     {"repo": "pvwvuow/aurelia-emote-wheel", "lua": "5.4"},
