@@ -9,4 +9,4 @@
 | pvwvuow/aurelia-resets | ok |
 | pvwvuow/aurelia-recipes | ok |
 | pvwvuow/aurelia-journal | ok |
-| pvwvuow/aurelia-gathering | ok (test build only: no X-Curse-Project-ID yet) |
+| pvwvuow/aurelia-gathering | FAILED: tests (nothing released) |
