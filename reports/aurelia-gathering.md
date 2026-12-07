@@ -1,11 +1,10 @@
 # pvwvuow/aurelia-gathering
 
 result: ok (test build only: no X-Curse-Project-ID yet)
-commit: 01cf45e3396e2427ff683601d523ea96d256a515
+commit: 6882e260cff782c41232cf943246e151971be48a
 version: 0.9.0
 
 ```
-synced from addon-hub: Kit.lua, media/aurelia.tga
 static checks ok: AureliaGather 0.9.0, 5 files in the TOC
 smoke ok: AureliaGather on retail (959 widgets, 9 events, 193 handlers run, 24 chat lines)
 test ok: tests/t1_gather.lua on retail
