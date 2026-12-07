@@ -1,20 +1,19 @@
 # pvwvuow/aurelia-gathering
 
-result: FAILED: tests (nothing released)
-commit: d39477d7174caed423f98ede9788509effd8e2f1
+result: ok (test build only: no X-Curse-Project-ID yet)
+commit: 24a27a61a7aa053e7f805bb8ddf2fd862115154f
 version: 0.12.0
 
 ```
 static checks ok: AureliaGather 0.12.0, 11 files in the TOC
 smoke ok: AureliaGather on retail (1179 widgets, 9 events, 336 handlers run, 40 chat lines)
-FAILED on retail: tests/t1_gather.lua:366: check failed: the node the game has picked is led to on the screen (got nil, want aim)
-stack traceback:
-	[C]: in function 'error'
-	/home/runner/work/addon-hub/addon-hub/shared/wow.lua:19: in function 'eq'
-	tests/t1_gather.lua:366: in main chunk
-	[C]: in function 'dofile'
-	/home/runner/work/addon-hub/addon-hub/shared/wow.lua:863: in function </home/runner/work/addon-hub/addon-hub/shared/wow.lua:858>
-	[C]: in function 'xpcall'
-	/home/runner/work/addon-hub/addon-hub/shared/wow.lua:858: in main chunk
-	[C]: ?
+test ok: tests/t1_gather.lua on retail
+test ok: tests/t2_why.lua on retail
+smoke ok: AureliaGather on classic (1179 widgets, 9 events, 336 handlers run, 40 chat lines)
+test ok: tests/t1_gather.lua on classic
+test ok: tests/t2_why.lua on classic
+all tests passed
+AureliaGather version 0.12.0, project (none yet), interfaces 11509, 20506, 38002, 50504, 120105, 120107, 16001
+built dist/AureliaGather-0.12.0.zip (16 files)
+::notice::Not released: the TOC has no ## X-Curse-Project-ID: yet. The zip was built and is fine.
 ```
