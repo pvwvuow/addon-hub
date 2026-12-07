@@ -1,7 +1,7 @@
 # pvwvuow/aurelia-gathering
 
-result: FAILED: tests (nothing released)
-commit: 432ec5ff27d7d6cadac48b32b556a0a63ca8e4c0
+result: ok (test build only: no X-Curse-Project-ID yet)
+commit: 5eb37181bae6d7c8667dab309d790a77921b4266
 version: 0.12.3
 
 ```
@@ -10,14 +10,10 @@ smoke ok: AureliaGather on retail (1182 widgets, 9 events, 336 handlers run, 40 
 test ok: tests/t1_gather.lua on retail
 test ok: tests/t2_why.lua on retail
 smoke ok: AureliaGather on classic (1182 widgets, 9 events, 336 handlers run, 40 chat lines)
-FAILED on classic: tests/t1_gather.lua:226: check failed: standing at the red spawn point: still led there at first
-stack traceback:
-	[C]: in function 'error'
-	/home/runner/work/addon-hub/addon-hub/shared/wow.lua:18: in function 'ok'
-	tests/t1_gather.lua:226: in main chunk
-	[C]: in function 'dofile'
-	/home/runner/work/addon-hub/addon-hub/shared/wow.lua:863: in function </home/runner/work/addon-hub/addon-hub/shared/wow.lua:858>
-	[C]: in function 'xpcall'
-	/home/runner/work/addon-hub/addon-hub/shared/wow.lua:858: in main chunk
-	[C]: ?
+test ok: tests/t1_gather.lua on classic
+test ok: tests/t2_why.lua on classic
+all tests passed
+AureliaGather version 0.12.3, project (none yet), interfaces 11509, 20506, 38002, 50504, 120105, 120107, 16001
+built dist/AureliaGather-0.12.3.zip (16 files)
+::notice::Not released: the TOC has no ## X-Curse-Project-ID: yet. The zip was built and is fine.
 ```
