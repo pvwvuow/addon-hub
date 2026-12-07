@@ -1,5 +1,5 @@
 {
-  "ping": 9,
+  "ping": 10,
   "addons": [
     {"repo": "pvwvuow/aurelia-mouse-cursor", "lua": "5.4"},
     {"repo": "pvwvuow/aurelia-emote-wheel", "lua": "5.4"},
@@ -7,6 +7,7 @@
     {"repo": "pvwvuow/aurelia-alts", "lua": "5.1", "generic": true},
     {"repo": "pvwvuow/aurelia-resets", "lua": "5.1", "generic": true},
     {"repo": "pvwvuow/aurelia-recipes", "lua": "5.1", "generic": true},
-    {"repo": "pvwvuow/aurelia-journal", "lua": "5.1", "generic": true}
+    {"repo": "pvwvuow/aurelia-journal", "lua": "5.1", "generic": true},
+    {"repo": "pvwvuow/aurelia-gathering", "lua": "5.1", "generic": true}
   ]
 }
