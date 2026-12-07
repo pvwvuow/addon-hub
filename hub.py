@@ -14,6 +14,9 @@ Every run writes reports/<repo>.md here (committed only when a report changed).
 assets.json {"id", "zip_url", "owner"}: binary files (art) that cannot be pushed through the API.
   The zip holds <repo>/<path...>; every top folder is copied into that repo's default branch in
   one commit ("addon-hub" = this repo). Done once per id, recorded in reports/assets.md.
+jobs.json [{"id", "script", "repo"}]: a script of this repo run once per id against a fresh clone
+  of the repo (python3 <script> <checkout>, with internet); what it changes is committed to the
+  repo. Its output is in reports/jobs.md; a failed job is tried again on the next run.
 Env: CF_API_KEY, HUB_TOKEN (fine-grained PAT: all repos, Contents read+write), ONLY (optional).
 Per addon in addons.json: repo, lua ("5.1"/"5.4"), generic (bool), enabled (false = hold).
 """
@@ -204,6 +207,59 @@ def sync_assets(tok):
     print("::endgroup::")
 
 
+def run_jobs(tok):
+    """jobs.json: run each hub script once per id against a fresh clone of its repo."""
+    spec = os.path.join(HUB, "jobs.json")
+    if not os.path.isfile(spec):
+        return
+    try:
+        jobs = json.load(open(spec, encoding="utf-8"))
+    except ValueError as e:
+        print("::warning::jobs.json is not valid JSON: %s" % e)
+        return
+    state = os.path.join(REPORTS, "jobs.md")
+    os.makedirs(REPORTS, exist_ok=True)
+    for j in jobs if isinstance(jobs, list) else []:
+        jid, script, repo = str(j.get("id", "")), str(j.get("script", "")), str(j.get("repo", ""))
+        if not jid or ("done: %s\n" % jid) in read(state):
+            continue
+        path = os.path.join(HUB, script)
+        if ".." in script or not os.path.isfile(path) or not re.match(r"^[\w.-]+/[\w.-]+$", repo):
+            print("::warning::job %s: bad script or repo" % jid)
+            continue
+        print("::group::job " + jid)
+        tmp = tempfile.mkdtemp(prefix="job-")
+        d = os.path.join(tmp, "repo")
+        url = "https://x-access-token:%s@github.com/%s.git" % (tok, repo)
+        lines = ["## %s (%s on %s)" % (jid, script, repo)]
+        ok = subprocess.run(["git", "clone", "-q", url, d], capture_output=True).returncode == 0
+        if ok:
+            code, out = run(["python3", path, d])
+            lines.append("```\n" + "\n".join(out.splitlines()[-150:]) + "\n```")
+            ok = code == 0
+        else:
+            lines.append("clone failed")
+        if ok:
+            quiet(["git", "add", "-A"], cwd=d)
+            if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=d).returncode != 0:
+                quiet(["git"] + IDENT + ["commit", "-q", "-m", "data: %s (addon-hub job)" % jid], cwd=d)
+                pushed = False
+                for _ in range(3):
+                    if quiet(["git", "push", "-q", "origin", "HEAD"], cwd=d)[0] == 0:
+                        pushed = True
+                        break
+                    quiet(["git"] + IDENT + ["pull", "-q", "--rebase"], cwd=d)
+                lines.append("pushed" if pushed else "PUSH FAILED")
+                ok = pushed
+            else:
+                lines.append("no changes")
+        lines.append(("done: %s" % jid) if ok else "failed (tried again on the next run)")
+        with open(state, "a", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n\n")
+        shutil.rmtree(tmp, ignore_errors=True)
+        print("::endgroup::")
+
+
 def commit_reports():
     os.makedirs(REPORTS, exist_ok=True)
     for p in ("reports", "brand"):
@@ -238,6 +294,10 @@ def main():
         sync_assets(tok)
     except Exception as e:
         print("::warning::assets step crashed: %s" % e)
+    try:
+        run_jobs(tok)
+    except Exception as e:
+        print("::warning::jobs step crashed: %s" % e)
 
     work = tempfile.mkdtemp(prefix="hub-")
     rows, bad = [], 0
