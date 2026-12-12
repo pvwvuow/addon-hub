@@ -1,7 +1,7 @@
 # pvwvuow/aurelia-emote-wheel
 
 result: ok
-commit: 915de146071e14a6198274823c0d9a769a8f24f5
+commit: 25d6a6fedffa5a2f2ed31e9c299041e619e8b56d
 version: 1.2.11
 
 ```
@@ -22,6 +22,7 @@ ok tests/t20.lua
 ok tests/t21.lua
 ok tests/t22.lua
 ok tests/t23.lua
+ok tests/t24.lua
 ok tests/t3.lua
 ok tests/t4.lua
 ok tests/t5.lua
