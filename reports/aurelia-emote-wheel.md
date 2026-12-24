@@ -1,11 +1,11 @@
 # pvwvuow/aurelia-emote-wheel
 
 result: ok
-commit: 25d6a6fedffa5a2f2ed31e9c299041e619e8b56d
-version: 1.2.11
+commit: 3cdb9ffca9f479e017e6e99eab29461d095afe24
+version: 1.2.15
 
 ```
-static checks ok: 258 emotes, version 1.2.11
+static checks ok: 258 emotes, version 1.2.15
 ok tests/t1.lua
 ok tests/t10.lua
 ok tests/t11.lua
@@ -31,6 +31,6 @@ ok tests/t7.lua
 ok tests/t8.lua
 ok tests/t9.lua
 all tests passed
-version 1.2.11, project 1846425, interfaces 11509, 20506, 38002, 50504, 120105, 120107, 16001
-version 1.2.11 already has a GitHub release: nothing to do
+version 1.2.15, project 1846425, interfaces 11509, 20506, 38002, 50504, 120105, 120107, 16001
+version 1.2.15 already has a GitHub release: nothing to do
 ```
